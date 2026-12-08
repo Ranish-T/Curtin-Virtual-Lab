@@ -197,6 +197,18 @@ export const LabHeader: React.FC<LabHeaderProps> = ({ onOpenHelp }) => {
             <FileCheck2 className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Results</span>
           </button>
+
+          <button
+            onClick={() => setViewMode('staff_editor')}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded font-semibold transition ${
+              viewMode === 'staff_editor'
+                ? 'bg-purple-600 text-white shadow'
+                : 'text-slate-400 hover:text-purple-300'
+            }`}
+            title="Lecturer Experiment Management"
+          >
+            <span className="text-[10px] uppercase font-bold tracking-wider">Staff</span>
+          </button>
         </div>
 
         {/* Autosave Indicator */}

@@ -1,11 +1,13 @@
-// Data Types for Curtin Canvas-Integrated Virtual Laboratory
+// Data Types for Curtin Dynamic Provider-Integrated Virtual Laboratory
 // ICTE5005 – Industrial Automation and Robotics
 
 export type DifficultyLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 
 export type LaunchMode = 'standalone_demo' | 'canvas_lti';
 
-export type LabViewMode = 'intro' | 'simulator' | 'results';
+export type LabViewMode = 'intro' | 'simulator' | 'staff_editor' | 'results';
+
+export type SimulationWorkspaceTab = 'reference' | 'practice';
 
 export interface ComponentPinDefinition {
   id: string;
@@ -22,7 +24,6 @@ export interface ComponentSpecification {
   operatingVoltage: string;
   currentDraw: string;
   pins: ComponentPinDefinition[];
-  documentationUrl?: string;
 }
 
 export interface ExperimentStep {
@@ -31,8 +32,6 @@ export interface ExperimentStep {
   title: string;
   description: string;
   pinConnections?: Array<{ from: string; to: string; wireColor: string }>;
-  highlightComponentId?: string;
-  highlightPinIds?: string[];
   warningNote?: string;
 }
 
@@ -40,7 +39,43 @@ export interface ExperimentRubricItem {
   id: string;
   description: string;
   maxPoints: number;
-  checkType: 'wiring' | 'compilation' | 'telemetry' | 'interaction';
+  checkType: 'wiring' | 'firmware' | 'telemetry' | 'submission';
+}
+
+export interface ReferenceProject {
+  providerId: string; // e.g. 'wokwi'
+  publicUrl: string;  // e.g. 'https://wokwi.com/projects/328451800839488084'
+  projectId: string;
+  embedUrl: string;
+  title: string;
+  author: string;
+  lastVerified: string;
+  isEmbedVerified: boolean;
+}
+
+export interface StudentPracticeProject {
+  studentId: string;
+  experimentId: string;
+  providerId: string;
+  projectUrl: string;
+  projectId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StudentSubmissionRecord {
+  id: string;
+  studentId: string;
+  experimentId: string;
+  studentProjectUrl: string;
+  circuitScreenshotName?: string;
+  serialLogExcerpt?: string;
+  studentReflection: string;
+  submittedAt: string;
+  reviewStatus: 'not_started' | 'draft' | 'submitted' | 'under_review' | 'reviewed';
+  awardedScore?: number;
+  maxScore: number;
+  instructorFeedback?: string;
 }
 
 export interface ExperimentMetadata {
@@ -51,6 +86,7 @@ export interface ExperimentMetadata {
   difficulty: DifficultyLevel;
   estimatedMinutes: number;
   overview: string;
+  status: 'draft' | 'published' | 'archived';
   learningObjectives: string[];
   theoryContent: {
     introduction: string;
@@ -63,14 +99,18 @@ export interface ExperimentMetadata {
   };
   requiredComponents: ComponentSpecification[];
   steps: ExperimentStep[];
-  starterCode: string;
-  solutionHex?: string;
+  starterCode?: string;
+  referenceProject: ReferenceProject;
   expectedOutput: {
     description: string;
     sampleSerialLog: string[];
-    telemetryExpectedRange?: { min: number; max: number; unit: string };
   };
   rubric: ExperimentRubricItem[];
+  assessmentConfig: {
+    isGraded: boolean;
+    totalMarks: number;
+    submissionRequired: boolean;
+  };
 }
 
 export interface CanvasLaunchContext {
@@ -90,46 +130,4 @@ export interface CanvasLaunchContext {
   assignmentId?: string;
   lineItemId?: string;
   maxScore?: number;
-}
-
-export interface CircuitPin {
-  id: string;
-  componentId: string;
-  label: string;
-  type: 'digital' | 'analog' | 'power' | 'ground' | 'pwm' | 'i2c' | 'uart';
-  x: number;
-  y: number;
-}
-
-export interface PlacedComponent {
-  instanceId: string;
-  componentId: string;
-  name: string;
-  x: number;
-  y: number;
-  rotation: number; // 0, 90, 180, 270
-  properties?: Record<string, any>;
-}
-
-export interface VirtualWire {
-  id: string;
-  fromPinId: string;
-  toPinId: string;
-  color: string;
-}
-
-export interface NetlistNode {
-  netId: string;
-  pins: string[];
-  voltage: number;
-  isVCC: boolean;
-  isGND: boolean;
-}
-
-export interface SimulationState {
-  isRunning: boolean;
-  isPaused: boolean;
-  virtualTimeMs: number;
-  cyclesExecuted: number;
-  baudRate: number;
 }
