@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Curtin Interactive Virtual Laboratory
 ## ICTE5005 – Industrial Automation and Robotics
 
@@ -63,3 +64,6 @@ npm run typecheck --workspace=frontend
 3. **Experiment 03:** Closed-Loop Servo Motor Position Control (SG90)
 4. **Experiment 04:** Inertial Measurement & Hardware I2C Communication (GY-521 MPU6050)
 5. **Experiment 05:** Integrated Industrial Automation Cell
+=======
+# Curtin-Virtual-Lab
+>>>>>>> origin/main
