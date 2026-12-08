@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { getOidcTransaction } from './oidc-login';
+import { getOidcTransaction } from './oidc-login.js';
 
 export interface VerifiedLaunchSession {
   sessionId: string;

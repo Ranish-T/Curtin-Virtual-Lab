@@ -51,3 +51,7 @@ build/
 *.sqlite
 *.sqlite3
 *.db
+
+# Uploaded learning materials & compiled backend output
+backend/uploads/
+backend/dist/

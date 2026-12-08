@@ -1,173 +1,210 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  CanvasLaunchContext, 
-  LabViewMode, 
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  AuthUser,
+  CanvasLaunchContext,
+  LabViewMode,
   SimulationWorkspaceTab,
-  ExperimentMetadata, 
+  ExperimentMetadata,
   StudentPracticeProject,
-  StudentSubmissionRecord
 } from '../types';
-import { EXPERIMENTS_CATALOG } from '../experiment/catalog';
+import { apiClient } from '../services/api';
 import { providerRegistry } from '../providers/provider-registry';
 
 interface LabContextValue {
-  activeExperiment: ExperimentMetadata;
+  experiments: ExperimentMetadata[];
+  activeExperiment: ExperimentMetadata | null;
   setActiveExperimentId: (id: string) => void;
+  previewExperiment: (exp: ExperimentMetadata) => void;
+  isLoadingExperiments: boolean;
+  experimentsError: string | null;
+  refreshExperiments: () => Promise<void>;
+
+  // Auth & Role
+  currentUser: AuthUser | null;
+  isLoadingAuth: boolean;
+  login: (username: string, password: string) => Promise<AuthUser>;
+  logout: () => Promise<void>;
+
+  // Launch & View Navigation
   launchContext: CanvasLaunchContext;
-  setLaunchContext: React.Dispatch<React.SetStateAction<CanvasLaunchContext>>;
   viewMode: LabViewMode;
   setViewMode: (mode: LabViewMode) => void;
   workspaceTab: SimulationWorkspaceTab;
   setWorkspaceTab: (tab: SimulationWorkspaceTab) => void;
-  
-  // Student Project Management
+  editingExperiment: ExperimentMetadata | null;
+  setEditingExperiment: (exp: ExperimentMetadata | null) => void;
+
+  // Student Practice Project Management (persisted in SQLite)
   activeStudentProject: StudentPracticeProject | null;
-  setStudentProjectUrl: (url: string) => { success: boolean; error?: string };
-  clearStudentProject: () => void;
+  setStudentProjectUrl: (url: string) => Promise<{ success: boolean; error?: string }>;
+  clearStudentProject: () => Promise<void>;
 
-  // Submission Management
-  activeSubmission: StudentSubmissionRecord | null;
-  submitStudentEvidence: (reflection: string, screenshotName?: string) => void;
-
-  // Step Progress
-  completedStepIds: string[];
-  markStepComplete: (stepId: string) => void;
-  resetStepProgress: () => void;
-  
-  // State
   isAutosaved: boolean;
-  switchLaunchPreset: (preset: 'demo_ungraded' | 'demo_graded' | 'canvas_lti_simulated') => void;
 }
 
 const DEFAULT_LAUNCH_CONTEXT: CanvasLaunchContext = {
   mode: 'standalone_demo',
-  opaqueUserId: 'demo-student-042',
+  opaqueUserId: 'student-demo-042',
   courseContext: {
     id: 'ctx-icte5005-2026-s1',
     label: 'ICTE5005',
     title: 'Industrial Automation and Robotics',
   },
   resourceLink: {
-    id: 'link-exp-01-practice',
-    title: 'Practical Lab 01: Digital I/O and PWM',
+    id: 'link-icte5005-lab',
+    title: 'ICTE5005 Virtual Laboratory',
   },
-  experimentId: 'exp-01',
-  isGraded: false,
 };
 
 const LabContext = createContext<LabContextValue | null>(null);
 
 export const LabLaunchProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initialParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const initialExpId = initialParams?.get('exp') || 'exp-01';
-  const initialView = (initialParams?.get('view') as LabViewMode) || 'intro';
+  const initialPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const initialExpId = initialParams?.get('exp') || null;
+  const paramView = initialParams?.get('view') as LabViewMode | null;
 
-  const [launchContext, setLaunchContext] = useState<CanvasLaunchContext>({
-    ...DEFAULT_LAUNCH_CONTEXT,
-    experimentId: initialExpId,
-  });
+  const initialView: LabViewMode =
+    initialPath.startsWith('/staff')
+      ? 'staff_dashboard'
+      : paramView === 'simulator' || paramView === 'staff_dashboard' || paramView === 'staff_form'
+      ? paramView
+      : 'intro';
+
+  const [experiments, setExperiments] = useState<ExperimentMetadata[]>([]);
+  const [selectedExpId, setSelectedExpId] = useState<string | null>(initialExpId);
+  const [previewOverrideExp, setPreviewOverrideExp] = useState<ExperimentMetadata | null>(null);
+  const [isLoadingExperiments, setIsLoadingExperiments] = useState<boolean>(true);
+  const [experimentsError, setExperimentsError] = useState<string | null>(null);
+
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(true);
+
   const [viewMode, setViewMode] = useState<LabViewMode>(initialView);
   const [workspaceTab, setWorkspaceTab] = useState<SimulationWorkspaceTab>('reference');
-  const [completedStepIds, setCompletedStepIds] = useState<string[]>([]);
+  const [editingExperiment, setEditingExperiment] = useState<ExperimentMetadata | null>(null);
+  const [studentProjectsMap, setStudentProjectsMap] = useState<Record<string, StudentPracticeProject>>({});
   const [isAutosaved, setIsAutosaved] = useState<boolean>(true);
 
-  // Student Projects Store: experimentId -> StudentPracticeProject
-  const [studentProjects, setStudentProjects] = useState<Record<string, StudentPracticeProject>>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('curtin_vlab_student_projects');
-      if (saved) {
-        try { return JSON.parse(saved); } catch {}
+  const triggerAutosave = useCallback(() => {
+    setIsAutosaved(false);
+    setTimeout(() => setIsAutosaved(true), 450);
+  }, []);
+
+  const refreshExperiments = useCallback(async () => {
+    setIsLoadingExperiments(true);
+    setExperimentsError(null);
+    try {
+      const list = await apiClient.getPublishedExperiments();
+      setExperiments(list);
+      setSelectedExpId((prevId) => {
+        if (prevId && list.some((e) => e.id === prevId)) return prevId;
+        return list.length > 0 ? list[0].id : null;
+      });
+    } catch (err: any) {
+      setExperimentsError(err?.message || 'Unable to load experiments from server.');
+    } finally {
+      setIsLoadingExperiments(false);
+    }
+  }, []);
+
+  const refreshStudentProjects = useCallback(async () => {
+    try {
+      const projects = await apiClient.getStudentProjects();
+      const map: Record<string, StudentPracticeProject> = {};
+      for (const p of projects) {
+        map[p.experimentId] = p;
       }
+      setStudentProjectsMap(map);
+    } catch {
+      // Ignore if offline
     }
-    return {};
-  });
+  }, []);
 
-  // Student Submissions Store: experimentId -> StudentSubmissionRecord
-  const [submissions, setSubmissions] = useState<Record<string, StudentSubmissionRecord>>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('curtin_vlab_submissions');
-      if (saved) {
-        try { return JSON.parse(saved); } catch {}
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const authRes = await apiClient.getCurrentUser();
+        setCurrentUser(authRes.authenticated ? authRes.user : null);
+      } finally {
+        setIsLoadingAuth(false);
       }
-    }
-    return {};
-  });
+      await refreshExperiments();
+      await refreshStudentProjects();
+    };
+    void init();
+  }, [refreshExperiments, refreshStudentProjects]);
 
-  // Persist projects to localStorage
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('curtin_vlab_student_projects', JSON.stringify(studentProjects));
-    }
-  }, [studentProjects]);
-
-  // Persist submissions to localStorage
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('curtin_vlab_submissions', JSON.stringify(submissions));
-    }
-  }, [submissions]);
-
-  // Active experiment resolved safely against catalog
   const activeExperiment =
-    EXPERIMENTS_CATALOG.find((exp) => exp.id === launchContext.experimentId) || EXPERIMENTS_CATALOG[0];
+    previewOverrideExp && (viewMode === 'intro' || viewMode === 'simulator')
+      ? previewOverrideExp
+      : experiments.find((e) => e.id === selectedExpId) || experiments[0] || null;
 
-  const activeStudentProject = studentProjects[activeExperiment.id] || null;
-  const activeSubmission = submissions[activeExperiment.id] || null;
+  const activeStudentProject = activeExperiment ? studentProjectsMap[activeExperiment.id] || null : null;
 
   const setActiveExperimentId = (id: string) => {
-    const target = EXPERIMENTS_CATALOG.find((e) => e.id === id);
-    if (target) {
-      setLaunchContext((prev) => ({
-        ...prev,
-        experimentId: id,
-        resourceLink: {
-          id: `link-${id}`,
-          title: `Practical: ${target.title}`,
-        },
-      }));
-      setCompletedStepIds([]);
-      setWorkspaceTab('reference');
-      setViewMode('intro');
-      triggerAutosave();
-    }
-  };
-
-  const setStudentProjectUrl = (url: string): { success: boolean; error?: string } => {
-    const adapter = providerRegistry.get(activeExperiment.referenceProject.providerId);
-    if (!adapter) {
-      return { success: false, error: 'Unknown simulation provider.' };
-    }
-
-    const validation = adapter.validatePublicProjectUrl(url);
-    if (!validation.isValid) {
-      return { success: false, error: validation.error };
-    }
-
-    const projectId = adapter.extractProjectId(url) || undefined;
-    const now = new Date().toISOString();
-
-    const newProject: StudentPracticeProject = {
-      studentId: launchContext.opaqueUserId,
-      experimentId: activeExperiment.id,
-      providerId: adapter.providerId,
-      projectUrl: url.trim(),
-      projectId,
-      createdAt: activeStudentProject ? activeStudentProject.createdAt : now,
-      updatedAt: now,
-    };
-
-    setStudentProjects((prev) => ({
-      ...prev,
-      [activeExperiment.id]: newProject,
-    }));
-
-    setWorkspaceTab('practice');
+    setPreviewOverrideExp(null);
+    setSelectedExpId(id);
+    setWorkspaceTab('reference');
+    setViewMode('intro');
     triggerAutosave();
-    return { success: true };
   };
 
-  const clearStudentProject = () => {
-    setStudentProjects((prev) => {
+  const previewExperiment = (exp: ExperimentMetadata) => {
+    setPreviewOverrideExp(exp);
+    setSelectedExpId(exp.id);
+    setWorkspaceTab('reference');
+    setViewMode('intro');
+  };
+
+  const login = async (username: string, password: string): Promise<AuthUser> => {
+    const res = await apiClient.login(username, password);
+    setCurrentUser(res.user);
+    await refreshStudentProjects();
+    return res.user;
+  };
+
+  const logout = async (): Promise<void> => {
+    await apiClient.logout();
+    setCurrentUser(null);
+    setPreviewOverrideExp(null);
+    if (viewMode === 'staff_dashboard' || viewMode === 'staff_form') {
+      setViewMode('intro');
+    }
+    await refreshStudentProjects();
+  };
+
+  const setStudentProjectUrl = async (url: string): Promise<{ success: boolean; error?: string }> => {
+    if (!activeExperiment) {
+      return { success: false, error: 'No active experiment selected.' };
+    }
+
+    const adapter = providerRegistry.get(activeExperiment.referenceProject.providerId);
+    if (adapter) {
+      const validation = adapter.validatePublicProjectUrl(url);
+      if (!validation.isValid) {
+        return { success: false, error: validation.error };
+      }
+    }
+
+    try {
+      const saved = await apiClient.saveStudentProject(activeExperiment.id, url);
+      setStudentProjectsMap((prev) => ({
+        ...prev,
+        [activeExperiment.id]: saved,
+      }));
+      setWorkspaceTab('practice');
+      triggerAutosave();
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Failed to save student project URL.' };
+    }
+  };
+
+  const clearStudentProject = async (): Promise<void> => {
+    if (!activeExperiment) return;
+    await apiClient.deleteStudentProject(activeExperiment.id);
+    setStudentProjectsMap((prev) => {
       const copy = { ...prev };
       delete copy[activeExperiment.id];
       return copy;
@@ -176,125 +213,36 @@ export const LabLaunchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     triggerAutosave();
   };
 
-  const submitStudentEvidence = (reflection: string, screenshotName?: string) => {
-    if (!activeStudentProject) return;
-
-    const submission: StudentSubmissionRecord = {
-      id: `sub-${Date.now()}-${Math.random().toString(36).substring(7)}`,
-      studentId: launchContext.opaqueUserId,
-      experimentId: activeExperiment.id,
-      studentProjectUrl: activeStudentProject.projectUrl,
-      circuitScreenshotName: screenshotName,
-      studentReflection: reflection,
-      submittedAt: new Date().toISOString(),
-      reviewStatus: 'submitted',
-      maxScore: activeExperiment.assessmentConfig.totalMarks,
-    };
-
-    setSubmissions((prev) => ({
-      ...prev,
-      [activeExperiment.id]: submission,
-    }));
-
-    triggerAutosave();
-  };
-
-  const markStepComplete = (stepId: string) => {
-    setCompletedStepIds((prev) => (prev.includes(stepId) ? prev : [...prev, stepId]));
-    triggerAutosave();
-  };
-
-  const resetStepProgress = () => {
-    setCompletedStepIds([]);
-    triggerAutosave();
-  };
-
-  const triggerAutosave = () => {
-    setIsAutosaved(false);
-    setTimeout(() => {
-      setIsAutosaved(true);
-    }, 500);
-  };
-
-  const switchLaunchPreset = (preset: 'demo_ungraded' | 'demo_graded' | 'canvas_lti_simulated') => {
-    if (preset === 'demo_ungraded') {
-      setLaunchContext({
-        mode: 'standalone_demo',
-        opaqueUserId: 'demo-student-042',
-        courseContext: {
-          id: 'ctx-icte5005',
-          label: 'ICTE5005',
-          title: 'Industrial Automation and Robotics',
-        },
-        resourceLink: {
-          id: `link-${activeExperiment.id}-practice`,
-          title: `${activeExperiment.title} (Practice)`,
-        },
-        experimentId: activeExperiment.id,
-        isGraded: false,
-      });
-    } else if (preset === 'demo_graded') {
-      setLaunchContext({
-        mode: 'standalone_demo',
-        opaqueUserId: 'demo-student-042',
-        courseContext: {
-          id: 'ctx-icte5005',
-          label: 'ICTE5005',
-          title: 'Industrial Automation and Robotics',
-        },
-        resourceLink: {
-          id: `link-${activeExperiment.id}-assignment`,
-          title: `${activeExperiment.title} (Graded Assignment)`,
-        },
-        experimentId: activeExperiment.id,
-        isGraded: true,
-        assignmentId: 'assign-78401',
-        lineItemId: 'lineitem-ags-9912',
-        maxScore: activeExperiment.assessmentConfig.totalMarks,
-      });
-    } else {
-      setLaunchContext({
-        mode: 'canvas_lti',
-        opaqueUserId: 'opaque-canvas-sub-883a9f02',
-        courseContext: {
-          id: 'curtin-canvas-course-39821',
-          label: 'ICTE5005',
-          title: 'Industrial Automation and Robotics',
-        },
-        resourceLink: {
-          id: `lti-link-${activeExperiment.id}`,
-          title: activeExperiment.title,
-        },
-        experimentId: activeExperiment.id,
-        isGraded: true,
-        assignmentId: 'canvas-assign-5590',
-        lineItemId: 'https://canvas.curtin.edu.au/api/lti/courses/39821/line_items/842',
-        maxScore: activeExperiment.assessmentConfig.totalMarks,
-      });
-    }
+  const launchContext: CanvasLaunchContext = {
+    ...DEFAULT_LAUNCH_CONTEXT,
+    opaqueUserId: currentUser?.id || DEFAULT_LAUNCH_CONTEXT.opaqueUserId,
   };
 
   return (
     <LabContext.Provider
       value={{
+        experiments,
         activeExperiment,
         setActiveExperimentId,
+        previewExperiment,
+        isLoadingExperiments,
+        experimentsError,
+        refreshExperiments,
+        currentUser,
+        isLoadingAuth,
+        login,
+        logout,
         launchContext,
-        setLaunchContext,
         viewMode,
         setViewMode,
         workspaceTab,
         setWorkspaceTab,
+        editingExperiment,
+        setEditingExperiment,
         activeStudentProject,
         setStudentProjectUrl,
         clearStudentProject,
-        activeSubmission,
-        submitStudentEvidence,
-        completedStepIds,
-        markStepComplete,
-        resetStepProgress,
         isAutosaved,
-        switchLaunchPreset,
       }}
     >
       {children}
