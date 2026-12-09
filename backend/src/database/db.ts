@@ -7,8 +7,24 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Resolve project root relative to backend/src/database
-const PROJECT_ROOT = path.resolve(__dirname, '../../../');
+// Find the project root from either backend/src/database (tsx) or
+// backend/dist/database (compiled production build). Relative-depth based
+// resolution pointed compiled builds outside the project and created a
+// separate, empty database.
+function findProjectRoot(startDir: string): string {
+  let dir = startDir;
+  while (true) {
+    const migrationPath = path.join(dir, 'database', 'migrations', '001_staff_portal_and_experiments.sql');
+    if (fs.existsSync(migrationPath)) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      throw new Error('Could not locate database/migrations/001_staff_portal_and_experiments.sql');
+    }
+    dir = parent;
+  }
+}
+
+const PROJECT_ROOT = findProjectRoot(__dirname);
 const DB_DIR = path.join(PROJECT_ROOT, 'database');
 const DB_PATH = process.env.SQLITE_DB_PATH || path.join(DB_DIR, 'virtual_lab.sqlite');
 const MIGRATION_PATH = path.join(DB_DIR, 'migrations', '001_staff_portal_and_experiments.sql');
