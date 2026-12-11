@@ -1,48 +1,33 @@
-import React, { useState } from 'react';
-import { LabLaunchProvider, useLabLaunch } from './app/LabLaunchContext';
-import { LabHeader } from './components/header/LabHeader';
-import { ExperimentIntroView } from './experiment/intro/ExperimentIntroView';
-import { SimulationWorkspace } from './simulator/SimulationWorkspace';
-import { StaffPortalView } from './staff/StaffPortalView';
-import { HelpModal } from './components/common/HelpModal';
-import { LoginModal } from './components/auth/LoginModal';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { LabLaunchProvider } from './app/LabLaunchContext';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { StaffDashboard } from './staff/StaffDashboard';
+import { RequireUser, LoginPage, StudentLayout, StudentHome, StudentExperiments, StudentSimulations, StudentHelp, ExperimentRoute, StaffLayout, StaffSimulationRoute, StaffFormRoute, StaffPreviewRoute } from './app/PortalPages';
 
-const LabViewCoordinator: React.FC = () => {
-  const { viewMode, setViewMode } = useLabLaunch();
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
-
-  return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-slate-900 font-sans text-slate-100">
-      <LabHeader
-        onOpenHelp={() => setIsHelpOpen(true)}
-        onOpenLogin={() => setIsLoginOpen(true)}
-      />
-
-      <div className="flex-1 flex overflow-hidden relative">
-        {viewMode === 'intro' && <ExperimentIntroView />}
-        {viewMode === 'simulator' && <SimulationWorkspace />}
-        {(viewMode === 'staff_dashboard' || viewMode === 'staff_form') && <StaffPortalView />}
-      </div>
-
-      <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
-      <LoginModal
-        isOpen={isLoginOpen}
-        onClose={() => setIsLoginOpen(false)}
-        onSuccess={(role) => {
-          if (role === 'staff') {
-            setViewMode('staff_dashboard');
-          }
-        }}
-      />
-    </div>
-  );
-};
+function RoutesView() {
+  return <Routes>
+    <Route path="/login" element={<LoginPage/>}/>
+    <Route element={<RequireUser role="student"/>}><Route element={<StudentLayout/>}>
+      <Route index element={<Navigate to="/student/home" replace/>}/>
+      <Route path="student/home" element={<StudentHome/>}/>
+      <Route path="student/experiments" element={<StudentExperiments/>}/>
+      <Route path="student/simulations" element={<StudentSimulations/>}/>
+      <Route path="student/help" element={<StudentHelp/>}/>
+      <Route path="experiments/:id" element={<ExperimentRoute/>}/>
+      <Route path="experiments/:id/simulation" element={<StaffSimulationRoute/>}/>
+    </Route></Route>
+    <Route element={<RequireUser role="staff"/>}><Route path="staff" element={<StaffLayout/>}>
+      <Route index element={<Navigate to="dashboard" replace/>}/>
+      <Route path="dashboard" element={<StaffDashboard/>}/>
+      <Route path="experiments" element={<StaffDashboard/>}/>
+      <Route path="experiments/new" element={<StaffFormRoute/>}/>
+      <Route path="experiments/:id/edit" element={<StaffFormRoute/>}/>
+      <Route path="experiments/:id/preview" element={<StaffPreviewRoute/>}/>
+    </Route></Route>
+    <Route path="*" element={<Navigate to="/student/home" replace/>}/>
+  </Routes>;
+}
 
 export default function App() {
-  return (
-    <LabLaunchProvider>
-      <LabViewCoordinator />
-    </LabLaunchProvider>
-  );
+  return <ErrorBoundary><BrowserRouter><LabLaunchProvider><RoutesView/></LabLaunchProvider></BrowserRouter></ErrorBoundary>;
 }

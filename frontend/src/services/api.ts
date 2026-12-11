@@ -51,6 +51,13 @@ export const apiClient = {
     return data;
   },
 
+  async getExperiment(id: string): Promise<ExperimentMetadata> {
+    const res = await fetch(`/api/experiments/${encodeURIComponent(id)}`, { credentials: 'include' });
+    const data = await parseJsonSafe(res);
+    if (!res.ok) throw new Error(data.error || 'Failed to load experiment');
+    return data;
+  },
+
   // Student Practice Projects
   async getStudentProjects(): Promise<StudentPracticeProject[]> {
     const res = await fetch('/api/student/projects', { credentials: 'include' });

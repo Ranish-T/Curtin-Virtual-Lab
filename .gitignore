@@ -55,3 +55,5 @@ build/
 # Uploaded learning materials & compiled backend output
 backend/uploads/
 backend/dist/
+*.sqlite-shm
+*.sqlite-wal

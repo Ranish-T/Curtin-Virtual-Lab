@@ -13,11 +13,13 @@ import {
 import { useLabLaunch } from '../app/LabLaunchContext';
 import { providerRegistry } from '../providers/provider-registry';
 import { apiClient } from '../services/api';
+import { useNavigate } from 'react-router-dom';
 
 const MAX_PDF_SIZE_BYTES = 25 * 1024 * 1024;
 
 export const StaffExperimentForm: React.FC = () => {
-  const { editingExperiment, setEditingExperiment, setViewMode, refreshExperiments } = useLabLaunch();
+  const navigate = useNavigate();
+  const { editingExperiment, setEditingExperiment, refreshExperiments } = useLabLaunch();
 
   const isEditing = Boolean(editingExperiment);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -124,7 +126,7 @@ export const StaffExperimentForm: React.FC = () => {
       }
       await refreshExperiments();
       setEditingExperiment(null);
-      setViewMode('staff_dashboard');
+      navigate('/staff/experiments');
     } catch (err: any) {
       setSubmitError(err?.message || 'Failed to save experiment.');
     } finally {
@@ -151,7 +153,7 @@ export const StaffExperimentForm: React.FC = () => {
           <button
             onClick={() => {
               setEditingExperiment(null);
-              setViewMode('staff_dashboard');
+              navigate('/staff/experiments');
             }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition"
           >

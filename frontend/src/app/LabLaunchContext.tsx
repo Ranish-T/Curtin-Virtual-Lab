@@ -148,6 +148,14 @@ export const LabLaunchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     void init();
   }, [refreshExperiments, refreshStudentProjects]);
 
+  // Keep published student catalogues fresh after staff publish changes.
+  useEffect(() => {
+    const refreshWhenVisible = () => { if (document.visibilityState === 'visible') void refreshExperiments(); };
+    const timer = window.setInterval(refreshWhenVisible, 30000);
+    window.addEventListener('focus', refreshWhenVisible);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshWhenVisible); };
+  }, [refreshExperiments]);
+
   const activeExperiment =
     previewOverrideExp && (viewMode === 'intro' || viewMode === 'simulator')
       ? previewOverrideExp
@@ -155,20 +163,20 @@ export const LabLaunchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const activeStudentProject = activeExperiment ? studentProjectsMap[activeExperiment.id] || null : null;
 
-  const setActiveExperimentId = (id: string) => {
+  const setActiveExperimentId = useCallback((id: string) => {
     setPreviewOverrideExp(null);
     setSelectedExpId(id);
     setWorkspaceTab('reference');
     setViewMode('intro');
     triggerAutosave();
-  };
+  }, [triggerAutosave]);
 
-  const previewExperiment = (exp: ExperimentMetadata) => {
+  const previewExperiment = useCallback((exp: ExperimentMetadata) => {
     setPreviewOverrideExp(exp);
     setSelectedExpId(exp.id);
     setWorkspaceTab('reference');
     setViewMode('intro');
-  };
+  }, []);
 
   const login = async (username: string, password: string): Promise<AuthUser> => {
     const res = await apiClient.login(username, password);

@@ -16,9 +16,11 @@ import {
 import { ExperimentMetadata } from '../types';
 import { apiClient } from '../services/api';
 import { useLabLaunch } from '../app/LabLaunchContext';
+import { useNavigate } from 'react-router-dom';
 
 export const StaffDashboard: React.FC = () => {
-  const { setEditingExperiment, setViewMode, previewExperiment, refreshExperiments } = useLabLaunch();
+  const navigate = useNavigate();
+  const { setEditingExperiment, previewExperiment, refreshExperiments } = useLabLaunch();
 
   const [staffExperiments, setStaffExperiments] = useState<ExperimentMetadata[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,12 +54,12 @@ export const StaffDashboard: React.FC = () => {
 
   const handleAddNew = () => {
     setEditingExperiment(null);
-    setViewMode('staff_form');
+    navigate('/staff/experiments/new');
   };
 
   const handleEdit = (exp: ExperimentMetadata) => {
     setEditingExperiment(exp);
-    setViewMode('staff_form');
+    navigate(`/staff/experiments/${encodeURIComponent(exp.id)}/edit`);
   };
 
   const handleToggleStatus = async (exp: ExperimentMetadata) => {
@@ -253,7 +255,7 @@ export const StaffDashboard: React.FC = () => {
                       <td className="py-3.5 px-4">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
-                            onClick={() => previewExperiment(exp)}
+                            onClick={() => { previewExperiment(exp); navigate(`/staff/experiments/${encodeURIComponent(exp.id)}/preview`); }}
                             className="p-2 rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition"
                             title="Preview Student View"
                           >
