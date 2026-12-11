@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
+import curtinSingaporeLogo from '../../../Pics/curtin-singapore-logo.svg';
 import {
   BookOpen,
   Play,
   HelpCircle,
-  Check,
-  RefreshCw,
   ChevronDown,
   Shield,
   LogIn,
@@ -27,7 +26,7 @@ export const LabHeader: React.FC<LabHeaderProps> = ({ onOpenHelp, onOpenLogin })
     logout,
     viewMode,
     setViewMode,
-    isAutosaved,
+    launchContext,
   } = useLabLaunch();
 
   const [isExpDropdownOpen, setIsExpDropdownOpen] = useState(false);
@@ -39,26 +38,24 @@ export const LabHeader: React.FC<LabHeaderProps> = ({ onOpenHelp, onOpenLogin })
     <header className="h-14 bg-curtin-dark text-slate-100 border-b border-slate-800 px-4 flex items-center justify-between gap-3 select-none z-30 shadow-md flex-shrink-0">
       {/* LEFT: Curtin Brand + Subject Code + Published Experiment Selector */}
       <div className="flex items-center gap-3 min-w-0">
-        <div className="flex items-center gap-2.5 flex-shrink-0">
-          <div className="w-8 h-8 rounded bg-gradient-to-br from-curtin-gold to-curtin-gold-dark flex items-center justify-center font-black text-slate-950 text-xs shadow-sm border border-amber-300/40 flex-shrink-0">
-            CU
-          </div>
-          <div className="leading-tight">
-            <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-xs font-bold tracking-wider text-amber-400 uppercase">
-                Curtin Virtual Lab
-              </span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono border border-amber-500/30">
-                ICTE5005
-              </span>
-            </div>
-            <div className="text-[10px] text-slate-400 font-medium hidden sm:block whitespace-nowrap">
-              Industrial Automation &amp; Robotics
-            </div>
-          </div>
-        </div>
+        <img
+          src={curtinSingaporeLogo}
+          alt="Curtin Singapore"
+          className="h-9 w-auto max-w-[190px] flex-shrink-0 object-contain"
+        />
 
-        <div className="h-5 w-px bg-slate-700 hidden md:block flex-shrink-0"></div>
+        {/* Subject Details */}
+        <div
+          className="hidden md:flex h-9 max-w-[190px] xl:max-w-[250px] flex-col justify-center px-3 py-1 rounded-md bg-slate-800/80 border border-slate-700 shadow-inner flex-shrink-0"
+          title={`${launchContext.courseContext.label} - ${launchContext.courseContext.title}`}
+        >
+          <span className="text-[10px] leading-tight font-bold font-mono tracking-wider text-amber-400">
+            {launchContext.courseContext.label}
+          </span>
+          <span className="text-[11px] leading-tight font-semibold text-slate-200 truncate">
+            {launchContext.courseContext.title}
+          </span>
+        </div>
 
         {/* Published Experiments Dropdown */}
         {experiments.length > 0 && activeExperiment && (
@@ -97,7 +94,7 @@ export const LabHeader: React.FC<LabHeaderProps> = ({ onOpenHelp, onOpenLogin })
                       <div className="truncate">{exp.title}</div>
                       <div className="text-[10px] text-slate-400 font-normal uppercase font-mono">
                         {exp.referenceProject.providerId}
-                        {exp.learningMaterial ? ' · PPTX/PPT Attached' : ''}
+                        {exp.learningMaterial ? ' · PDF Attached' : ''}
                       </div>
                     </div>
                   </button>
@@ -106,14 +103,6 @@ export const LabHeader: React.FC<LabHeaderProps> = ({ onOpenHelp, onOpenLogin })
             )}
           </div>
         )}
-      </div>
-
-      {/* CENTER: Standalone Mode Indicator */}
-      <div className="hidden 2xl:flex items-center gap-2 flex-shrink-0">
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-[11px] text-slate-300 whitespace-nowrap">
-          <span className="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span>Standalone Practical Lab</span>
-        </div>
       </div>
 
       {/* RIGHT: Navigation Switcher, Auth Controls & Help */}
@@ -156,21 +145,6 @@ export const LabHeader: React.FC<LabHeaderProps> = ({ onOpenHelp, onOpenLogin })
               <Settings className="w-3.5 h-3.5" />
               <span>Staff Portal</span>
             </button>
-          )}
-        </div>
-
-        {/* Autosave Indicator */}
-        <div className="hidden md:flex items-center gap-1 text-[11px] text-slate-400 font-mono">
-          {isAutosaved ? (
-            <span className="flex items-center gap-1 text-emerald-400">
-              <Check className="w-3 h-3" />
-              <span>Saved</span>
-            </span>
-          ) : (
-            <span className="flex items-center gap-1 text-amber-400">
-              <RefreshCw className="w-3 h-3 animate-spin" />
-              <span>Saving</span>
-            </span>
           )}
         </div>
 

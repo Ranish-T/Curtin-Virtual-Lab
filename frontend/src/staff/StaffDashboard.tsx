@@ -126,7 +126,7 @@ export const StaffDashboard: React.FC = () => {
               Experiment Management Dashboard
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              Create, update, publish, or remove practical experiments, PowerPoint guides, and simulation links.
+              Create, update, publish, or remove practical experiments, PDF learning materials, and simulation links.
             </p>
           </div>
 
@@ -302,7 +302,7 @@ export const StaffDashboard: React.FC = () => {
                 </p>
                 {deleteTarget.learningMaterial && (
                   <p className="text-amber-300 mt-2 text-[11px]">
-                    Attached presentation ({deleteTarget.learningMaterial.fileName}) will also be deleted from storage.
+                    Attached learning material ({deleteTarget.learningMaterial.fileName}) will also be deleted from storage.
                   </p>
                 )}
               </div>

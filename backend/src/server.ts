@@ -15,8 +15,6 @@ import {
 } from './auth/auth-middleware.js';
 import { validateSimulationProjectUrl } from './api/provider-validator.js';
 import {
-  extractPptxSlides,
-  ParsedSlidePreview,
   presentationUpload,
   safeDeleteStoredPresentation,
   validatePresentationMagicBytes,
@@ -61,15 +59,6 @@ interface ExperimentRow {
 }
 
 function serializeExperiment(row: ExperimentRow) {
-  let slides: ParsedSlidePreview[] = [];
-  if (row.presentation_slides_json) {
-    try {
-      slides = JSON.parse(row.presentation_slides_json);
-    } catch {
-      slides = [];
-    }
-  }
-
   return {
     id: row.id,
     title: row.title,
@@ -88,9 +77,10 @@ function serializeExperiment(row: ExperimentRow) {
           fileName: row.presentation_original_name || 'presentation.pptx',
           mimeType: row.presentation_mime_type || 'application/octet-stream',
           sizeBytes: row.presentation_size_bytes || 0,
-          downloadUrl: `/api/experiments/${encodeURIComponent(row.id)}/presentation`,
-          previewSupported: (row.presentation_original_name || '').toLowerCase().endsWith('.pptx'),
-          slides,
+          pdfUrl:
+            row.presentation_mime_type === 'application/pdf'
+              ? `/api/experiments/${encodeURIComponent(row.id)}/presentation`
+              : null,
         }
       : null,
     createdAt: row.created_at,
@@ -185,9 +175,15 @@ app.get('/api/experiments/:id/presentation', (req: AuthenticatedRequest, res) =>
     return;
   }
 
-  const downloadName = (row.presentation_original_name || 'experiment-material.pptx').replace(/["\r\n]/g, '_');
-  res.setHeader('Content-Type', row.presentation_mime_type || 'application/octet-stream');
-  res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
+  if (row.presentation_mime_type !== 'application/pdf') {
+    res.status(415).json({ error: 'This learning material is not a PDF. Replace it with a PDF in the staff portal.' });
+    return;
+  }
+
+  const downloadName = (row.presentation_original_name || 'learning-material.pdf').replace(/["\r\n]/g, '_');
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${downloadName}"`);
+  res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.sendFile(fullPath);
 });
@@ -322,7 +318,6 @@ function handlePresentationFileProcessing(file: Express.Multer.File | undefined)
   storedName?: string;
   mimeType?: string;
   sizeBytes?: number;
-  slidesJson?: string | null;
 } {
   if (!file) return { valid: true };
 
@@ -331,26 +326,16 @@ function handlePresentationFileProcessing(file: Express.Multer.File | undefined)
     safeDeleteStoredPresentation(file.filename);
     return {
       valid: false,
-      error: 'Uploaded file failed PowerPoint signature verification. Upload a genuine .ppt or .pptx file.',
+      error: 'Uploaded file failed PDF signature verification. Upload a valid PDF file.',
     };
-  }
-
-  let slidesJson: string | null = null;
-  if (ext === '.pptx') {
-    const slides = extractPptxSlides(file.path);
-    slidesJson = JSON.stringify(slides);
   }
 
   return {
     valid: true,
     originalName: file.originalname,
     storedName: file.filename,
-    mimeType:
-      ext === '.pptx'
-        ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-        : 'application/vnd.ms-powerpoint',
+    mimeType: 'application/pdf',
     sizeBytes: file.size,
-    slidesJson,
   };
 }
 
@@ -413,7 +398,7 @@ app.post(
       fileResult.storedName || null,
       fileResult.mimeType || null,
       fileResult.sizeBytes || null,
-      fileResult.slidesJson || null,
+      null,
       normalizedStatus,
       req.user?.id || null,
       now,
@@ -491,7 +476,7 @@ app.put(
       storedName = fileResult.storedName || null;
       mimeType = fileResult.mimeType || null;
       sizeBytes = fileResult.sizeBytes || null;
-      slidesJson = fileResult.slidesJson || null;
+      slidesJson = null;
     } else if (removePresentation === 'true' || removePresentation === true) {
       safeDeleteStoredPresentation(existing.presentation_stored_name);
       originalName = null;
@@ -589,7 +574,7 @@ app.delete('/api/staff/experiments/:id', requireStaff, (req: AuthenticatedReques
 // Global error handler (including Multer upload size/type errors)
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   if (err?.code === 'LIMIT_FILE_SIZE') {
-    res.status(400).json({ error: 'File too large. Maximum allowed PowerPoint size is 25 MB.' });
+    res.status(400).json({ error: 'File too large. Maximum allowed PDF size is 25 MB.' });
     return;
   }
   res.status(400).json({ error: err?.message || 'Bad request.' });

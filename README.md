@@ -35,6 +35,7 @@ virtual-lab/
 ### Prerequisites
 * **Node.js:** v20.x or higher (`v20.18.0` LTS verified)
 * **npm:** v10.x or higher (`10.8.2` verified)
+* **PDF viewing:** PDF.js renders stored PDFs inline in the student experiment page; no external viewer or document conversion service is required.
 
 ### Running the Frontend
 ```bash
@@ -62,5 +63,5 @@ npm run typecheck --workspace=frontend
 1. **Experiment 01:** Digital I/O, PWM and Actuator Interfacing (LED, Resistor, Push Button)
 2. **Experiment 02:** Ultrasonic Distance Sensing & Time-of-Flight Physics (HC-SR04)
 3. **Experiment 03:** Closed-Loop Servo Motor Position Control (SG90)
-4. **Experiment 04:** Inertial Measurement & Hardware I2C Communication (GY-521 MPU6050)
+4. **Experiment 04:** Inertial Measurement & Hardware I2C C ommunication (GY-521 MPU6050)
 5. **Experiment 05:** Integrated Industrial Automation Cell

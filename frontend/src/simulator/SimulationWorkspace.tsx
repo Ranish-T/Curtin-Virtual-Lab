@@ -9,7 +9,6 @@ import {
   ChevronRight,
   ShieldCheck,
   Check,
-  Download,
   Presentation,
   Loader2,
 } from 'lucide-react';
@@ -214,19 +213,11 @@ export const SimulationWorkspace: React.FC = () => {
                       {activeExperiment.learningMaterial.fileName}
                     </div>
                     <div className="flex gap-2">
-                      <a
-                        href={activeExperiment.learningMaterial.downloadUrl}
-                        download={activeExperiment.learningMaterial.fileName}
-                        className="flex-1 py-1.5 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] flex items-center justify-center gap-1 transition"
-                      >
-                        <Download className="w-3 h-3" />
-                        <span>Download</span>
-                      </a>
                       <button
                         onClick={() => setViewMode('intro')}
                         className="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] border border-slate-700"
                       >
-                        Preview Slides
+                        View Slides
                       </button>
                     </div>
                   </div>

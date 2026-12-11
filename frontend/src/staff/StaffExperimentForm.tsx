@@ -4,7 +4,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Upload,
-  Presentation,
+  FileText,
   Trash2,
   Save,
   Loader2,
@@ -14,7 +14,7 @@ import { useLabLaunch } from '../app/LabLaunchContext';
 import { providerRegistry } from '../providers/provider-registry';
 import { apiClient } from '../services/api';
 
-const MAX_PPT_SIZE_BYTES = 25 * 1024 * 1024;
+const MAX_PDF_SIZE_BYTES = 25 * 1024 * 1024;
 
 export const StaffExperimentForm: React.FC = () => {
   const { editingExperiment, setEditingExperiment, setViewMode, refreshExperiments } = useLabLaunch();
@@ -69,12 +69,12 @@ export const StaffExperimentForm: React.FC = () => {
     if (!file) return;
 
     const lowerName = file.name.toLowerCase();
-    if (!lowerName.endsWith('.ppt') && !lowerName.endsWith('.pptx')) {
-      setFileError('Invalid file format. Only .ppt and .pptx PowerPoint presentations are accepted.');
+    if (!lowerName.endsWith('.pdf')) {
+      setFileError('Invalid file format. Upload a PDF file.');
       return;
     }
 
-    if (file.size > MAX_PPT_SIZE_BYTES) {
+    if (file.size > MAX_PDF_SIZE_BYTES) {
       setFileError('File exceeds maximum limit of 25 MB.');
       return;
     }
@@ -202,22 +202,22 @@ export const StaffExperimentForm: React.FC = () => {
             </div>
           </div>
 
-          {/* SECTION 2: LEARNING MATERIALS (POWERPOINT UPLOAD) */}
+          {/* SECTION 2: LEARNING MATERIALS (PDF UPLOAD) */}
           <div className="p-6 rounded-2xl bg-slate-800 border border-slate-700 space-y-4">
             <div className="border-b border-slate-700 pb-2 flex items-center justify-between">
-              <h2 className="font-bold text-sm text-white">2. Learning Materials (PowerPoint)</h2>
-              <span className="text-[10px] font-mono text-slate-400">Accepts .ppt, .pptx (max 25 MB)</span>
+              <h2 className="font-bold text-sm text-white">2. Learning Materials (PDF)</h2>
+              <span className="text-[10px] font-mono text-slate-400">Accepts .pdf (max 25 MB)</span>
             </div>
 
             <p className="text-slate-300 leading-relaxed">
-              Upload your lecture/lab PowerPoint slides containing practical instructions, circuit diagrams, and explanations. Students can preview or download it directly from the experiment page.
+              Upload a PDF containing practical instructions, circuit diagrams, and explanations. Students can read every page inline on the experiment page.
             </p>
 
             {/* Current or Selected File Display */}
             {(selectedFile || existingMaterial) && (
               <div className="p-3.5 rounded-xl bg-slate-900 border border-amber-500/40 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Presentation className="w-5 h-5 text-amber-400 flex-shrink-0" />
+                  <FileText className="w-5 h-5 text-amber-400 flex-shrink-0" />
                   <div className="min-w-0">
                     <div className="font-bold text-slate-100 truncate">
                       {selectedFile ? selectedFile.name : existingMaterial?.fileName}
@@ -258,7 +258,7 @@ export const StaffExperimentForm: React.FC = () => {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".ppt,.pptx,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              accept=".pdf,application/pdf"
               onChange={(e) => handleFileSelected(e.target.files?.[0])}
               className="hidden"
             />
@@ -270,7 +270,7 @@ export const StaffExperimentForm: React.FC = () => {
                 className="w-full py-6 px-4 rounded-xl border-2 border-dashed border-slate-600 hover:border-amber-400 bg-slate-900/50 hover:bg-slate-900 transition flex flex-col items-center justify-center gap-2 text-slate-300"
               >
                 <Upload className="w-6 h-6 text-amber-400" />
-                <span className="font-bold">Click to Upload PowerPoint (.ppt / .pptx)</span>
+                <span className="font-bold">Click to Upload PDF</span>
                 <span className="text-[11px] text-slate-400">Optional &bull; Maximum file size 25 MB</span>
               </button>
             )}

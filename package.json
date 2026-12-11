@@ -2,6 +2,7 @@
   "name": "curtin-virtual-lab",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Curtin Interactive Virtual Laboratory for ICTE5005 - Industrial Automation and Robotics",
   "workspaces": [
     "frontend",
@@ -9,7 +10,8 @@
     "simulation-engine"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=frontend",
+    "dev": "node scripts/dev.js",
+    "dev:frontend": "npm run dev --workspace=frontend",
     "dev:backend": "npm run dev --workspace=backend",
     "build": "npm run build --workspace=frontend",
     "typecheck": "npm run typecheck --workspace=frontend"

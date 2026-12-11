@@ -16,19 +16,11 @@ export interface AuthUser {
   role: UserRole;
 }
 
-export interface SlidePreview {
-  slideNumber: number;
-  title: string;
-  lines: string[];
-}
-
 export interface LearningMaterial {
   fileName: string;
   mimeType: string;
   sizeBytes: number;
-  downloadUrl: string;
-  previewSupported: boolean;
-  slides: SlidePreview[];
+  pdfUrl: string | null;
 }
 
 export interface ReferenceProject {

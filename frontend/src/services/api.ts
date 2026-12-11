@@ -12,9 +12,14 @@ async function parseJsonSafe(res: Response) {
 export const apiClient = {
   // Authentication
   async getCurrentUser(): Promise<{ authenticated: boolean; user: AuthUser | null }> {
-    const res = await fetch('/api/auth/me', { credentials: 'include' });
-    if (!res.ok) return { authenticated: false, user: null };
-    return parseJsonSafe(res);
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'include' });
+      if (!res.ok) return { authenticated: false, user: null };
+      return parseJsonSafe(res);
+    } catch {
+      // Backend may be restarting/unreachable; treat as signed-out instead of breaking startup.
+      return { authenticated: false, user: null };
+    }
   },
 
   async login(username: string, password: string): Promise<{ authenticated: boolean; user: AuthUser }> {

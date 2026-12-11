@@ -32,3 +32,8 @@ html, body, #root {
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* Hide Vite's injected error overlay (can block the UI during transient HMR failures) */
+vite-error-overlay {
+  display: none !important;
+}

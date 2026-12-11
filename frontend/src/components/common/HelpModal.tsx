@@ -32,7 +32,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               <span>1. Experiment Overview &amp; Learning Materials</span>
             </h4>
             <p className="text-[11px] text-slate-300 leading-relaxed">
-              Review the experiment overview and download or preview the lecturer&apos;s uploaded PowerPoint slides for circuit diagrams and step-by-step instructions.
+              Review the experiment overview and lecturer&apos;s slides for circuit diagrams and step-by-step instructions.
             </p>
           </div>
 

@@ -126,11 +126,24 @@ export const LabLaunchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       try {
         const authRes = await apiClient.getCurrentUser();
         setCurrentUser(authRes.authenticated ? authRes.user : null);
+      } catch {
+        // Auth is optional for student access; do not block the app if the check fails.
+        setCurrentUser(null);
       } finally {
         setIsLoadingAuth(false);
       }
-      await refreshExperiments();
-      await refreshStudentProjects();
+
+      try {
+        await refreshExperiments();
+      } catch {
+        // refreshExperiments handles its own error state.
+      }
+
+      try {
+        await refreshStudentProjects();
+      } catch {
+        // Student projects are non-critical for initial load.
+      }
     };
     void init();
   }, [refreshExperiments, refreshStudentProjects]);
